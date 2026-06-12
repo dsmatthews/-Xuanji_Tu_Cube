@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五五璇璣圖立方 - 5x5 Xuanji Tu Cube</title>
+    
+    <!-- Three.js and OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: rgba(25, 25, 25, 0.9);
+            --border-color: #b89c66;
+            --text-color: #f3ebd9;
+            --accent-color: #d4c29c;
+            --font-serif: "Noto Serif CJK TC", "Songti SC", "SimSun", "Georgia", serif;
+            --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-sans);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: row;
+        }
+
+        /* Layout */
+        #viewport-container {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            background: radial-gradient(circle, #202020 0%, #080808 100%);
+        }
+
+        .side-panel {
+            width: 410px;
+            height: 100%;
+            background-color: var(--panel-bg);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        #left-panel {
+            border-left: none;
+            border-right: 1px solid var(--border-color);
+        }
+
+        /* Typography */
+        h1, h2, h3 {
+            font-family: var(--font-serif);
+            color: var(--accent-color);
+            text-align: center;
+            font-weight: normal;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 20px 0 5px 0;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            text-align: center;
+            color: #888;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .section {
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(184, 156, 102, 0.15);
+        }
+
+        /* Controls Grid */
+        .controls-group {
+            margin-bottom: 10px;
+        }
+        .controls-group-title {
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            margin-bottom: 5px;
+            font-family: var(--font-serif);
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+        }
+
+        button {
+            background-color: #222;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 6px 2px;
+            font-family: var(--font-serif);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 2px;
+        }
+
+        button:hover {
+            background-color: var(--accent-color);
+            color: #121212;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .primary-btn {
+            background-color: #33291b;
+            border: 1.5px solid var(--border-color);
+            font-weight: bold;
+            padding: 8px;
+        }
+
+        /* Poetry 5x5 Display */
+        .poetry-grid-display {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            width: 220px;
+            margin: 10px auto;
+        }
+
+        .poetry-char-box {
+            background-color: #f3ebd9;
+            color: #1e242b;
+            font-family: var(--font-serif);
+            font-weight: bold;
+            font-size: 1rem;
+            text-align: center;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #b89c66;
+            border-radius: 1px;
+        }
+
+        .scroll-list {
+            max-height: 320px;
+            overflow-y: auto;
+            border: 1px solid rgba(184, 156, 102, 0.25);
+            background: rgba(0,0,0,0.3);
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .poem-line {
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            border-bottom: 1px dashed rgba(184, 156, 102, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .poem-line span.chars {
+            font-family: var(--font-serif);
+            color: var(--accent-color);
+            font-size: 1rem;
+            font-weight: bold;
+            display: block;
+            letter-spacing: 1px;
+        }
+
+        .poem-line span.translation {
+            color: #ccc;
+            display: block;
+            font-size: 0.75rem;
+            margin-top: 2px;
+        }
+
+        /* Legend */
+        .legend-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .legend-face {
+            background-color: rgba(255,255,255,0.01);
+            border: 1px solid rgba(184, 156, 102, 0.15);
+            padding: 4px;
+            text-align: center;
+        }
+
+        .legend-title {
+            font-size: 0.7rem;
+            color: var(--accent-color);
+            margin-bottom: 3px;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1px;
+        }
+
+        .legend-char {
+            background: #f3ebd9;
+            color: #111;
+            font-size: 0.45rem;
+            font-family: var(--font-serif);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #status-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 15px;
+            border-radius: 4px;
+            border-left: 3px solid var(--border-color);
+            font-family: var(--font-serif);
+            font-size: 0.85rem;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .info-tip {
+            font-size: 0.7rem;
+            color: #777;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 1100px) {
+            body {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            .side-panel {
+                width: 100%;
+                height: auto;
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+            }
+            #viewport-container {
+                height: 50vh;
+                min-height: 450px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Left Side Panel: Real-time 5x5 Poetry Interpretation -->
+    <div class="side-panel" id="left-panel">
+        <h1>璇璣讀解 (5x5)</h1>
+        <div class="subtitle">5-Character Generative Verses</div>
+
+        <div class="section">
+            <h3>當前視角表面</h3>
+            <div style="text-align:center; font-weight:bold; color:var(--accent-color); margin-top:2px;" id="active-face-name">
+                載入中...
+            </div>
+            <div class="poetry-grid-display" id="active-grid-display">
+                <!-- Generates 25 cells dynamically -->
+            </div>
+        </div>
+
+        <div class="section" style="flex: 1;">
+            <h3>解讀八向詩句</h3>
+            <p style="font-size:0.7rem; text-align:center; color:#aaa; margin-bottom:8px;">
+                (Dynamic translation of active 5-character reading tracks)
+            </p>
+            <div class="scroll-list" id="poetry-lines-list"></div>
+        </div>
+    </div>
+
+    <!-- Center Viewport -->
+    <div id="viewport-container">
+        <div id="status-overlay">當前狀態：和諧 (Solved)</div>
+    </div>
+
+    <!-- Right Side Panel: Mechanics & Controls -->
+    <div class="side-panel">
+        <h1>五五璇璣立方</h1>
+        <div class="subtitle">The Professor's Palindromic Cube</div>
+
+        <div class="section">
+            <h3>和諧重組 (Automation)</h3>
+            <div style="display: flex; gap: 8px; margin-top: 5px;">
+                <button id="scramble-btn" class="primary-btn" style="flex: 1;">隨機亂序 (Scramble)</button>
+                <button id="solve-btn" class="primary-btn" style="flex: 1;">自動復原 (Auto Solve)</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>旋轉機制 (5-Layer Rotations)</h3>
+            
+            <div class="controls-group">
+                <div class="controls-group-title">頂底層軸 (Y-Axis layers: Top-to-Bottom)</div>
+                <div class="controls-grid">
+                    <button onclick="triggerMove('U')" title="Top Outer">U</button>
+                    <button onclick="triggerMove('U\'')">U'</button>
+                    <button onclick="triggerMove('u')" title="Top Inner">u</button>
+                    <button onclick="triggerMove('u\'')">u'</button>
+                    <button onclick="triggerMove('d')" title="Bottom Inner">d</button>
+                    <button onclick="triggerMove('d\'')">d'</button>
+                    <button onclick="triggerMove('D')" title="Bottom Outer">D</button>
+                    <button onclick="triggerMove('D\'')">D'</button>
+                </div>
+            </div>
+
+            <div class="controls-group">
+                <div class="controls-group-title">左右側軸 (X-Axis layers: Left-to-Right)</div>
+                <div class="controls-grid">
+                    <button onclick="triggerMove('L')" title="Left Outer">L</button>
+                    <button onclick="triggerMove('L\'')">L'</button>
+                    <button onclick="triggerMove('l')" title="Left Inner">l</button>
+                    <button onclick="triggerMove('l\'')">l'</button>
+                    <button onclick="triggerMove('r')" title="Right Inner">r</button>
+                    <button onclick="triggerMove('r\'')">r'</button>
+                    <button onclick="triggerMove('R')" title="Right Outer">R</button>
+                    <button onclick="triggerMove('R\'')">R'</button>
+                </div>
+            </div>
+
+            <div class="controls-group">
+                <div class="controls-group-title">前後面軸 (Z-Axis layers: Front-to-Back)</div>
+                <div class="controls-grid">
+                    <button onclick="triggerMove('F')" title="Front Outer">F</button>
+                    <button onclick="triggerMove('F\'')">F'</button>
+                    <button onclick="triggerMove('f')" title="Front Inner">f</button>
+                    <button onclick="triggerMove('f\'')">f'</button>
+                    <button onclick="triggerMove('b')" title="Back Inner">b</button>
+                    <button onclick="triggerMove('b\'')">b'</button>
+                    <button onclick="triggerMove('B')" title="Back Outer">B</button>
+                    <button onclick="triggerMove('B\'')">B'</button>
+                </div>
+            </div>
+            <p class="info-tip">Capital letters rotate outer layers; lowercase rotate inner layers.</p>
+        </div>
+
+        <div class="section" style="flex:1;">
+            <h3>圖範五格標誌 (Target 5x5 Grids)</h3>
+            <div class="legend-container" id="legend-grid-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 5x5 Traditional Chinese Character Configuration ---
+        const FACES_CONFIG = {
+            'U': {
+                name: '天面 (Sky & Clouds)',
+                chars: [
+                    '雨', '微', '翠', '空', '山',
+                    '微', '雲', '縹', '緲', '空',
+                    '翠', '縹', '風', '縹', '翠',
+                    '空', '緲', '縹', '雲', '微',
+                    '山', '空', '翠', '微', '雨'
+                ]
+            },
+            'D': {
+                name: '地面 (Rivers & Stone)',
+                chars: [
+                    '泉', '清', '石', '流', '溪',
+                    '清', '水', '碧', '波', '流',
+                    '石', '碧', '潭', '碧', '石',
+                    '流', '波', '碧', '水', '清',
+                    '溪', '流', '石', '清', '泉'
+                ]
+            },
+            'L': {
+                name: '情面 (Yearning & Tears)',
+                chars: [
+                    '思', '君', '淚', '眼', '枯',
+                    '君', '念', '情', '深', '眼',
+                    '淚', '情', '憂', '情', '淚',
+                    '眼', '深', '情', '念', '君',
+                    '枯', '眼', '淚', '君', '思'
+                ]
+            },
+            'R': {
+                name: '時面 (Seasons & Change)',
+                chars: [
+                    '春', '花', '落', '暮', '秋',
+                    '花', '開', '謝', '落', '暮',
+                    '落', '謝', '零', '謝', '落',
+                    '暮', '落', '謝', '開', '花',
+                    '秋', '暮', '落', '花', '春'
+                ]
+            },
+            'F': {
+                name: '庭面 (Courtyard & Shadow)',
+                chars: [
+                    '庭', '幽', '竹', '影', '深',
+                    '幽', '靜', '院', '鎖', '影',
+                    '竹', '院', '寂', '院', '竹',
+                    '影', '鎖', '院', '靜', '幽',
+                    '深', '影', '竹', '幽', '庭'
+                ]
+            },
+            'B': {
+                name: '窗面 (Moon & Night)',
+                chars: [
+                    '夜', '深', '月', '照', '窗',
+                    '深', '寒', '露', '華', '照',
+                    '月', '露', '影', '露', '月',
+                    '照', '華', '露', '寒', '深',
+                    '窗', '照', '月', '深', '夜'
+                ]
+            }
+        };
+
+        const TRANSLATION_DICT = {
+            '雨': 'misty rain', '微': 'gentle breeze', '翠': 'emerald', '空': 'silent', '山': 'mountain peaks',
+            '雲': 'clouds', '縹': 'ethereal mist', '緲': 'distant skies', '風': 'whispering wind',
+            '泉': 'pure spring', '清': 'clear', '石': 'smooth stones', '流': 'flowing', '溪': 'mountain stream',
+            '水': 'pristine waters', '碧': 'azure waves', '波': 'ripples', '潭': 'deep pool',
+            '思': 'longing thoughts', '君': 'my beloved', '淚': 'glistening tears', '眼': 'tearful eyes', '枯': 'fading hope',
+            '念': 'remembrance', '情': 'profound love', '深': 'growing deep', '憂': 'silent sorrow',
+            '春': 'spring blossoms', '花': 'delicate petals', '落': 'softly falling', '暮': 'evening twilight', '秋': 'late autumn',
+            '開': 'blooming', '謝': 'withering', '零': 'drifting apart',
+            '庭': 'secluded courtyard', '幽': 'deep quietude', '竹': 'bamboo groves', '影': 'shifting shadows',
+            '靜': 'tranquil', '院': 'walled garden', '鎖': 'locked away', '寂': 'utter stillness',
+            '夜': 'midnight', '月': 'silver moon', '照': 'shining upon', '窗': 'lattice window',
+            '寒': 'chilling frost', '露': 'glistening dew', '華': 'starlight glow'
+        };
+
+        const POEM_DATABASE = {
+            // Solved states
+            '雨微翠空山': "Emerald light rain falls gently over the silent, empty mountain.",
+            '山空翠微雨': "Rain drops lightly on the emerald slopes of the quiet mountain range.",
+            '微雲縹緲空': "Delicate, misty clouds drift ethereally through the empty sky.",
+            '空緲縹雲微': "In the vast sky, fine gossamer clouds slowly thin into a gentle breeze.",
+            '翠縹風縹翠': "Emerald mists and whispering winds gather and disperse in quiet harmony.",
+            '泉清石流溪': "The pure spring washes over smooth stones, winding into a quiet stream.",
+            '溪流石清泉': "The winding stream cascades through stones back to its clear source.",
+            '清水碧波流': "Clear, pristine waters form shimmering azure waves that gently flow.",
+            '流波碧水清': "Rippling waves of deep turquoise stream past, clean and clear.",
+            '石碧潭碧石': "Mossy green stones enclose the deep, tranquil jade-colored pool.",
+            '思君淚眼枯': "Longing for you, my tears have run dry in deep sorrow.",
+            '枯眼淚君思': "With dry eyes, I look out with tears of endless longing for you.",
+            '君念情深眼': "Thinking of you, profound affection shines through my heavy eyes.",
+            '眼深情念君': "Gazing deep into the distance, my heart turns completely to you.",
+            '淚情憂情淚': "Tears of love and sorrow mingle in silent, aching yearning.",
+            '春花落暮秋': "Spring blossoms fall silently, yielding to the late autumn mist.",
+            '秋暮落花春': "Autumn closes in where the falling petals once heralded the spring.",
+            '花開謝落暮': "Flowers bloom and wither, casting their petals in the evening twilight.",
+            '暮落謝開花': "At twilight, petals scatter from the once proudly blooming flowers.",
+            '落謝零謝落': "Fallen petals scatter and fade, drifting quietly on the wind.",
+            '庭幽竹影深': "In the quiet courtyard, the shadows of the bamboo grow deep.",
+            '深影竹幽庭': "Deep shadows cast by the bamboo shelter the quiet courtyard.",
+            '幽靜院鎖影': "A serene quietude locks the dark shadows inside the old courtyard.",
+            '影鎖院靜幽': "Shadows are locked in the silent, secluded depths of the garden.",
+            '竹院寂院竹': "Bamboo groves whisper in the stillness of the abandoned garden.",
+            '夜深月照窗': "In the deep night, the brilliant moon illuminates the lattice window.",
+            '窗照月深夜': "Through the lattice window, the moon illuminates the midnight silence.",
+            '深寒露華照': "A cold, deep frost settles under the radiant glow of the stars.",
+            '照華露寒深': "Starlight shines down on the heavy, freezing night dew.",
+            '月露影露月': "Moonlight reflects on glistening dew, casting soft silver shadows."
+        };
+
+        // Populate dynamic 5x5 Display Container
+        const activeGridDisplay = document.getElementById('active-grid-display');
+        for (let i = 0; i < 25; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'poetry-char-box';
+            cell.innerText = '-';
+            activeGridDisplay.appendChild(cell);
+        }
+
+        // Populate Solved Legend Panel
+        const legendContainer = document.getElementById('legend-grid-container');
+        for (const [key, val] of Object.entries(FACES_CONFIG)) {
+            const faceDiv = document.createElement('div');
+            faceDiv.className = 'legend-face';
+            
+            const title = document.createElement('div');
+            title.className = 'legend-title';
+            title.innerText = `${key} (${val.name[0]})`;
+            faceDiv.appendChild(title);
+            
+            const grid = document.createElement('div');
+            grid.className = 'legend-grid';
+            
+            val.chars.forEach(char => {
+                const item = document.createElement('div');
+                item.className = 'legend-char';
+                item.innerText = char;
+                grid.appendChild(item);
+            });
+            
+            faceDiv.appendChild(grid);
+            legendContainer.appendChild(faceDiv);
+        }
+
+        // --- Sound Synthesizer ---
+        let audioCtx = null;
+        function playTileSound(pitchShift = 0) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle';
+                const baseFreq = 220 + pitchShift;
+                osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, audioCtx.currentTime + 0.1);
+                
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch (e) {}
+        }
+
+        // --- Three.js 5x5x5 Setup ---
+        const container = document.getElementById('viewport-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 50);
+        // Step back camera slightly for 5x5 volume presentation
+        camera.position.set(9, 9, 12);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 6;
+        controls.maxDistance = 20;
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+        scene.add(ambientLight);
+
+        const dirLight1 = new THREE.DirectionalLight(0xfff5e6, 0.5);
+        dirLight1.position.set(10, 15, 10);
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0xd4c29c, 0.3);
+        dirLight2.position.set(-10, -10, -10);
+        scene.add(dirLight2);
+
+        // --- 5x5 Canvas Texture Generation ---
+        function createStickerTexture(char) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#f3ebd9';
+            ctx.fillRect(0, 0, 128, 128);
+            
+            ctx.strokeStyle = '#b89c66';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(3, 3, 122, 122);
+            
+            ctx.strokeStyle = '#d4c29c';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(9, 9, 110, 110);
+            
+            ctx.fillStyle = '#1e242b';
+            ctx.font = "bold 70px 'Noto Serif CJK TC', 'Songti SC', 'SimSun', 'Georgia', serif";
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(char, 64, 64);
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Cache 150 unique textured materials
+        const internalMaterial = new THREE.MeshBasicMaterial({ color: 0x161616 });
+        const faceTextures = {};
+        for (const [key, value] of Object.entries(FACES_CONFIG)) {
+            faceTextures[key] = value.chars.map(char => {
+                return new THREE.MeshStandardMaterial({
+                    map: createStickerTexture(char),
+                    roughness: 0.15,
+                    metalness: 0.05
+                });
+            });
+        }
+
+        // --- 5x5x5 Cubie Geometry Logic ---
+        const cubies = [];
+        const cubeGroup = new THREE.Group();
+        scene.add(cubeGroup);
+
+        function getMaterialForFace(face, col, row) {
+            const index = row * 5 + col;
+            return faceTextures[face][index];
+        }
+
+        function createCube() {
+            while(cubeGroup.children.length > 0) {
+                cubeGroup.remove(cubeGroup.children[0]);
+            }
+            cubies.length = 0;
+
+            const cubieGeom = new THREE.BoxGeometry(0.96, 0.96, 0.96);
+
+            // Coordinates span from -2 to 2 (5 layers)
+            for (let x = -2; x <= 2; x++) {
+                for (let y = -2; y <= 2; y++) {
+                    for (let z = -2; z <= 2; z++) {
+                        // Exclude fully hidden internal core cubies
+                        if (Math.abs(x) < 2 && Math.abs(y) < 2 && Math.abs(z) < 2) continue;
+
+                        const materials = Array(6).fill(internalMaterial);
+
+                        // Align coordinate offsets back to 5x5 matrix spaces
+                        if (x === 2)  materials[0] = getMaterialForFace('R', 2 - z, 2 - y);
+                        if (x === -2) materials[1] = getMaterialForFace('L', z + 2, 2 - y);
+                        if (y === 2)  materials[2] = getMaterialForFace('U', x + 2, z + 2);
+                        if (y === -2) materials[3] = getMaterialForFace('D', x + 2, 2 - z);
+                        if (z === 2)  materials[4] = getMaterialForFace('F', x + 2, 2 - y);
+                        if (z === -2) materials[5] = getMaterialForFace('B', 2 - x, 2 - y);
+
+                        const mesh = new THREE.Mesh(cubieGeom, materials);
+                        mesh.position.set(x, y, z);
+                        cubeGroup.add(mesh);
+                        
+                        mesh.userData = {
+                            initialX: x,
+                            initialY: y,
+                            initialZ: z,
+                            localFaceMap: {
+                                0: x === 2 ? { face: 'R', col: 2 - z, row: 2 - y } : null,
+                                1: x === -2 ? { face: 'L', col: z + 2, row: 2 - y } : null,
+                                2: y === 2 ? { face: 'U', col: x + 2, row: z + 2 } : null,
+                                3: y === -2 ? { face: 'D', col: x + 2, row: 2 - z } : null,
+                                4: z === 2 ? { face: 'F', col: x + 2, row: 2 - y } : null,
+                                5: z === -2 ? { face: 'B', col: 2 - x, row: 2 - y } : null
+                            }
+                        };
+                        cubies.push(mesh);
+                    }
+                }
+            }
+        }
+
+        createCube();
+
+        // --- 5x5x5 Rotational Physics engine ---
+        const moveQueue = [];
+        let isRotating = false;
+        let activeRotation = null;
+        let history = [];
+        let executionSpeed = 0.15;
+
+        function getRotationParams(moveCode) {
+            // Mapping for all 5 layers on three axes
+            const axisMap = {
+                // Y-axis layers
+                'U':  { axis: 'y', layer: 2, angle: -Math.PI / 2 },
+                'U\'': { axis: 'y', layer: 2, angle: Math.PI / 2 },
+                'u':  { axis: 'y', layer: 1, angle: -Math.PI / 2 },
+                'u\'': { axis: 'y', layer: 1, angle: Math.PI / 2 },
+                'd':  { axis: 'y', layer: -1, angle: Math.PI / 2 },
+                'd\'': { axis: 'y', layer: -1, angle: -Math.PI / 2 },
+                'D':  { axis: 'y', layer: -2, angle: Math.PI / 2 },
+                'D\'': { axis: 'y', layer: -2, angle: -Math.PI / 2 },
+                // X-axis layers
+                'R':  { axis: 'x', layer: 2, angle: -Math.PI / 2 },
+                'R\'': { axis: 'x', layer: 2, angle: Math.PI / 2 },
+                'r':  { axis: 'x', layer: 1, angle: -Math.PI / 2 },
+                'r\'': { axis: 'x', layer: 1, angle: Math.PI / 2 },
+                'l':  { axis: 'x', layer: -1, angle: Math.PI / 2 },
+                'l\'': { axis: 'x', layer: -1, angle: -Math.PI / 2 },
+                'L':  { axis: 'x', layer: -2, angle: Math.PI / 2 },
+                'L\'': { axis: 'x', layer: -2, angle: -Math.PI / 2 },
+                // Z-axis layers
+                'F':  { axis: 'z', layer: 2, angle: -Math.PI / 2 },
+                'F\'': { axis: 'z', layer: 2, angle: Math.PI / 2 },
+                'f':  { axis: 'z', layer: 1, angle: -Math.PI / 2 },
+                'f\'': { axis: 'z', layer: 1, angle: Math.PI / 2 },
+                'b':  { axis: 'z', layer: -1, angle: Math.PI / 2 },
+                'b\'': { axis: 'z', layer: -1, angle: -Math.PI / 2 },
+                'B':  { axis: 'z', layer: -2, angle: Math.PI / 2 },
+                'B\'': { axis: 'z', layer: -2, angle: -Math.PI / 2 }
+            };
+            return axisMap[moveCode];
+        }
+
+        function triggerMove(moveCode, trackHistory = true) {
+            const params = getRotationParams(moveCode);
+            if (params) {
+                moveQueue.push({ ...params, moveCode, trackHistory });
+            }
+        }
+
+        function getOppositeMove(move) {
+            if (move.endsWith("'")) return move.slice(0, -1);
+            return move + "'";
+        }
+
+        // --- Scrambler and Backtracker Auto-solver ---
+        document.getElementById('scramble-btn').addEventListener('click', () => {
+            if (isRotating || moveQueue.length > 0) return;
+            history = [];
+            
+            const oldSpeed = executionSpeed;
+            executionSpeed = 0.05;
+            
+            const moves = [
+                'U', "U'", 'u', "u'", 'd', "d'", 'D', "D'",
+                'R', "R'", 'r', "r'", 'l', "l'", 'L', "L'",
+                'F', "F'", 'f', "f'", 'b', "b'", 'B', "B'"
+            ];
+            
+            for (let i = 0; i < 25; i++) {
+                const choice = moves[Math.floor(Math.random() * moves.length)];
+                triggerMove(choice, true);
+            }
+            
+            setTimeout(() => { executionSpeed = oldSpeed; }, 1300);
+        });
+
+        document.getElementById('solve-btn').addEventListener('click', () => {
+            if (isRotating || moveQueue.length > 0) return;
+            if (history.length === 0) {
+                alert("和諧既在 - The grid remains in structural harmony.");
+                return;
+            }
+            
+            const solveQueue = [...history].reverse().map(m => getOppositeMove(m));
+            history = [];
+            
+            const oldSpeed = executionSpeed;
+            executionSpeed = 0.08;
+            
+            solveQueue.forEach(move => {
+                triggerMove(move, false);
+            });
+
+            setTimeout(() => { executionSpeed = oldSpeed; }, solveQueue.length * 100);
+        });
+
+        function executeStepRotation(rotationData) {
+            const { axis, layer, angle, moveCode, trackHistory } = rotationData;
+            
+            if (trackHistory) history.push(moveCode);
+
+            const pivot = new THREE.Group();
+            scene.add(pivot);
+
+            const targetCubies = [];
+            cubies.forEach(cubie => {
+                const coord = cubie.position[axis];
+                if (Math.abs(coord - layer) < 0.1) {
+                    targetCubies.push(cubie);
+                }
+            });
+
+            targetCubies.forEach(cubie => {
+                pivot.attach(cubie);
+            });
+
+            playTileSound(layer * 60);
+
+            let currentAngle = 0;
+            const targetAngle = angle;
+            const stepSign = Math.sign(targetAngle);
+            const rotationSpeed = stepSign * executionSpeed;
+
+            activeRotation = {
+                pivot,
+                axis,
+                targetAngle,
+                rotationSpeed,
+                currentAngle,
+                onComplete: () => {
+                    const children = [...pivot.children];
+                    children.forEach(cubie => {
+                        scene.attach(cubie);
+                        cubie.position.x = Math.round(cubie.position.x);
+                        cubie.position.y = Math.round(cubie.position.y);
+                        cubie.position.z = Math.round(cubie.position.z);
+                    });
+                    scene.remove(pivot);
+                    isRotating = false;
+                    
+                    checkSolvedState();
+                }
+            };
+            isRotating = true;
+        }
+
+        function checkSolvedState() {
+            let matches = true;
+            cubies.forEach(cubie => {
+                const posMatch = Math.abs(cubie.position.x - cubie.userData.initialX) < 0.1 &&
+                                 Math.abs(cubie.position.y - cubie.userData.initialY) < 0.1 &&
+                                 Math.abs(cubie.position.z - cubie.userData.initialZ) < 0.1;
+                if (!posMatch) matches = false;
+            });
+
+            const status = document.getElementById('status-overlay');
+            if (matches) {
+                status.innerText = "當前狀態：和諧 (Solved)";
+                status.style.borderLeftColor = "#b89c66";
+            } else {
+                status.innerText = "當前狀態：尋律 (Searching for Harmony)";
+                status.style.borderLeftColor = "#a85555";
+            }
+        }
+
+        // --- Generative Poetry Parsing Logic ---
+        function getCharacterForCubieFace(cubie, globalFaceVector) {
+            const localDir = globalFaceVector.clone().applyQuaternion(cubie.quaternion.clone().invert());
+            
+            let localFaceIndex = -1;
+            const threshold = 0.5;
+            
+            if (localDir.x > threshold) localFaceIndex = 0;
+            else if (localDir.x < -threshold) localFaceIndex = 1;
+            else if (localDir.y > threshold) localFaceIndex = 2;
+            else if (localDir.y < -threshold) localFaceIndex = 3;
+            else if (localDir.z > threshold) localFaceIndex = 4;
+            else if (localDir.z < -threshold) localFaceIndex = 5;
+
+            if (localFaceIndex !== -1) {
+                const mapData = cubie.userData.localFaceMap[localFaceIndex];
+                if (mapData) {
+                    const originalChars = FACES_CONFIG[mapData.face].chars;
+                    const charIdx = mapData.row * 5 + mapData.col;
+                    return originalChars[charIdx];
+                }
+            }
+            return '?';
+        }
+
+        function updatePoetryReader() {
+            const cameraDir = new THREE.Vector3();
+            camera.getWorldDirection(cameraDir);
+
+            const normals = [
+                { face: 'R', vec: new THREE.Vector3(1, 0, 0) },
+                { face: 'L', vec: new THREE.Vector3(-1, 0, 0) },
+                { face: 'U', vec: new THREE.Vector3(0, 1, 0) },
+                { face: 'D', vec: new THREE.Vector3(0, -1, 0) },
+                { face: 'F', vec: new THREE.Vector3(0, 0, 1) },
+                { face: 'B', vec: new THREE.Vector3(0, 0, -1) }
+            ];
+
+            let activeFace = null;
+            let minDot = 1.0;
+            normals.forEach(n => {
+                const dot = n.vec.dot(cameraDir);
+                if (dot < minDot) {
+                    minDot = dot;
+                    activeFace = n;
+                }
+            });
+
+            if (!activeFace) return;
+
+            document.getElementById('active-face-name').innerText = FACES_CONFIG[activeFace.face].name;
+
+            const targetNormal = activeFace.vec;
+            const faceCubies = cubies.filter(cubie => {
+                if (Math.abs(targetNormal.x) > 0.5) return Math.abs(cubie.position.x - targetNormal.x * 2) < 0.1;
+                if (Math.abs(targetNormal.y) > 0.5) return Math.abs(cubie.position.y - targetNormal.y * 2) < 0.1;
+                if (Math.abs(targetNormal.z) > 0.5) return Math.abs(cubie.position.z - targetNormal.z * 2) < 0.1;
+                return false;
+            });
+
+            let uAxis, vAxis;
+            let uFlip = false, vFlip = false;
+
+            if (Math.abs(targetNormal.x) > 0.5) {
+                uAxis = 'z'; vAxis = 'y';
+                uFlip = (targetNormal.x === 1); 
+                vFlip = true;
+            } else if (Math.abs(targetNormal.y) > 0.5) {
+                uAxis = 'x'; vAxis = 'z';
+                uFlip = false;
+                vFlip = (targetNormal.y === 1);
+            } else {
+                uAxis = 'x'; vAxis = 'y';
+                uFlip = (targetNormal.z === -1);
+                vFlip = true;
+            }
+
+            faceCubies.sort((a, b) => {
+                let ay = a.position[vAxis] * (vFlip ? -1 : 1);
+                let by = b.position[vAxis] * (vFlip ? -1 : 1);
+                if (Math.abs(ay - by) > 0.1) return ay - by;
+
+                let ax = a.position[uAxis] * (uFlip ? -1 : 1);
+                let bx = b.position[uAxis] * (uFlip ? -1 : 1);
+                return ax - bx;
+            });
+
+            const currentGrid = [];
+            for (let i = 0; i < 5; i++) {
+                currentGrid.push([
+                    getCharacterForCubieFace(faceCubies[i * 5 + 0], targetNormal),
+                    getCharacterForCubieFace(faceCubies[i * 5 + 1], targetNormal),
+                    getCharacterForCubieFace(faceCubies[i * 5 + 2], targetNormal),
+                    getCharacterForCubieFace(faceCubies[i * 5 + 3], targetNormal),
+                    getCharacterForCubieFace(faceCubies[i * 5 + 4], targetNormal)
+                ]);
+            }
+
+            // Update Left Sidebar Grid Interface
+            const domBoxes = document.querySelectorAll('#active-grid-display .poetry-char-box');
+            let idx = 0;
+            for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 5; c++) {
+                    domBoxes[idx].innerText = currentGrid[r][c];
+                    idx++;
+                }
+            }
+
+            // Build reading lines from 5x5 directions
+            const readingDirections = [
+                { name: "橫向一列 (Row 1 Forward)", chars: [currentGrid[0][0], currentGrid[0][1], currentGrid[0][2], currentGrid[0][3], currentGrid[0][4]] },
+                { name: "橫向二列 (Row 2 Forward)", chars: [currentGrid[1][0], currentGrid[1][1], currentGrid[1][2], currentGrid[1][3], currentGrid[1][4]] },
+                { name: "橫向三列 (Row 3 Forward)", chars: [currentGrid[2][0], currentGrid[2][1], currentGrid[2][2], currentGrid[2][3], currentGrid[2][4]] },
+                { name: "縱向一列 (Column 1 Down)", chars: [currentGrid[0][0], currentGrid[1][0], currentGrid[2][0], currentGrid[3][0], currentGrid[4][0]] },
+                { name: "縱向二列 (Column 2 Down)", chars: [currentGrid[0][1], currentGrid[1][1], currentGrid[2][1], currentGrid[3][1], currentGrid[4][1]] },
+                { name: "縱向三列 (Column 3 Down)", chars: [currentGrid[0][2], currentGrid[1][2], currentGrid[2][2], currentGrid[3][2], currentGrid[4][2]] },
+                { name: "對角下行 (Diag Down-Right)", chars: [currentGrid[0][0], currentGrid[1][1], currentGrid[2][2], currentGrid[3][3], currentGrid[4][4]] },
+                { name: "對角上行 (Diag Down-Left)", chars: [currentGrid[0][4], currentGrid[1][3], currentGrid[2][2], currentGrid[3][1], currentGrid[4][0]] }
+            ];
+
+            const poetryLinesList = document.getElementById('poetry-lines-list');
+            poetryLinesList.innerHTML = '';
+
+            readingDirections.forEach(direction => {
+                const charString = direction.chars.join('');
+                const reverseCharString = [...direction.chars].reverse().join('');
+                
+                const lineDiv = document.createElement('div');
+                lineDiv.className = 'poem-line';
+                
+                const directionTitle = document.createElement('div');
+                directionTitle.style.fontSize = '0.65rem';
+                directionTitle.style.color = '#777';
+                directionTitle.innerText = direction.name;
+                lineDiv.appendChild(directionTitle);
+
+                // Forward Reading
+                const forwardSpan = document.createElement('span');
+                forwardSpan.className = 'chars';
+                forwardSpan.innerText = `順讀：${charString}`;
+                lineDiv.appendChild(forwardSpan);
+
+                const translationSpan = document.createElement('span');
+                translationSpan.className = 'translation';
+                translationSpan.innerText = translateSequence(direction.chars);
+                lineDiv.appendChild(translationSpan);
+
+                // Backward Reading (Reversible classic feature)
+                const reverseSpan = document.createElement('span');
+                reverseSpan.className = 'chars';
+                reverseSpan.style.opacity = '0.7';
+                reverseSpan.innerText = `逆讀：${reverseCharString}`;
+                lineDiv.appendChild(reverseSpan);
+
+                const reverseTranslationSpan = document.createElement('span');
+                reverseTranslationSpan.className = 'translation';
+                reverseTranslationSpan.innerText = translateSequence([...direction.chars].reverse());
+                lineDiv.appendChild(reverseTranslationSpan);
+
+                poetryLinesList.appendChild(lineDiv);
+            });
+        }
+
+        // 5-Character translation parser
+        function translateSequence(chars) {
+            const stringKey = chars.join('');
+            if (POEM_DATABASE[stringKey]) return POEM_DATABASE[stringKey];
+
+            // Generative fallback translations for scrambled states
+            const n1 = TRANSLATION_DICT[chars[0]] || chars[0];
+            const mod = TRANSLATION_DICT[chars[1]] || chars[1];
+            const verb = TRANSLATION_DICT[chars[2]] || chars[2];
+            const n2 = TRANSLATION_DICT[chars[3]] || chars[3];
+            const end = TRANSLATION_DICT[chars[4]] || chars[4];
+            
+            return `A scene of ${n1} and ${mod}, wherein the elements ${verb} through ${n2} into ${end}.`;
+        }
+
+        // --- Render Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isRotating && activeRotation) {
+                const step = activeRotation.rotationSpeed;
+                activeRotation.currentAngle += step;
+                
+                if (activeRotation.axis === 'x') activeRotation.pivot.rotation.x = activeRotation.currentAngle;
+                if (activeRotation.axis === 'y') activeRotation.pivot.rotation.y = activeRotation.currentAngle;
+                if (activeRotation.axis === 'z') activeRotation.pivot.rotation.z = activeRotation.currentAngle;
+
+                if (Math.abs(activeRotation.currentAngle) >= Math.abs(activeRotation.targetAngle)) {
+                    if (activeRotation.axis === 'x') activeRotation.pivot.rotation.x = activeRotation.targetAngle;
+                    if (activeRotation.axis === 'y') activeRotation.pivot.rotation.y = activeRotation.targetAngle;
+                    if (activeRotation.axis === 'z') activeRotation.pivot.rotation.z = activeRotation.targetAngle;
+                    
+                    activeRotation.onComplete();
+                    activeRotation = null;
+                }
+            } else if (moveQueue.length > 0) {
+                executeStepRotation(moveQueue.shift());
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            
+            updatePoetryReader();
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
